@@ -17,6 +17,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es">
+      <head>
+        <script src="https://sdk.mercadopago.com/js/v2" async></script>
+      </head>
       <body className={`${inter.className} bg-gray-50`}>
         <Header />
         <main className="min-h-screen">

@@ -61,8 +61,24 @@ export default function CartPage() {
       clearCart();
       window.dispatchEvent(new Event('cart-updated'));
 
-      // Redirigir a MercadoPago
-      window.location.href = response.init_point;
+      // Usar SDK de MercadoPago para abrir el checkout
+      const mp = new (window as any).MercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY);
+      
+      const checkout = mp.checkout({
+        preference: {
+          id: response.preference_id
+        },
+        autoOpen: true
+      });
+
+      // Cuando se cierra el modal, ir a verificar el pago
+      // El usuario puede cerrar el modal después de pagar o cancelar
+      checkout.on('close', () => {
+        console.log('🚪 Modal cerrado, verificando pago...');
+        router.push(`/payment-status?order_id=${response.order_id}`);
+      });
+
+      setLoading(false);
     } catch (error) {
       console.error('Error:', error);
       alert(error instanceof Error ? error.message : 'Error al procesar el pago');
