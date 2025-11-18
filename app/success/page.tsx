@@ -1,14 +1,40 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { CheckCircle, Home, Mail, Package } from 'lucide-react';
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 function SuccessContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const orderId = searchParams.get('order_id');
   const paymentId = searchParams.get('payment_id');
+
+  useEffect(() => {
+    if (!orderId) return;
+
+    // Verificar que el pago realmente esté aprobado
+    const verifyStatus = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/orders/${orderId}/status`);
+        const data = await response.json();
+
+        // Si el pago no está aprobado, redirigir a la página correcta
+        if (data.payment_status === 'rejected') {
+          router.push(`/failure?order_id=${orderId}`);
+        } else if (data.payment_status === 'pending' || !data.payment_status) {
+          router.push(`/pending?order_id=${orderId}`);
+        }
+      } catch (error) {
+        console.error('Error verifying payment status:', error);
+      }
+    };
+
+    verifyStatus();
+  }, [orderId, router]);
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">

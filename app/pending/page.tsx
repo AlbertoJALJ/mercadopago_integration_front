@@ -1,13 +1,54 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Clock, Home, Mail } from 'lucide-react';
-import { Suspense } from 'react';
+import { Clock, Home, Mail, RefreshCw } from 'lucide-react';
+import { Suspense, useEffect, useState } from 'react';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 function PendingContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const orderId = searchParams.get('order_id');
+  const [checking, setChecking] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+
+  useEffect(() => {
+    if (!orderId) return;
+
+    const checkPaymentStatus = async () => {
+      try {
+        setChecking(true);
+        const response = await fetch(`${API_URL}/api/orders/${orderId}/status`);
+        const data = await response.json();
+
+        console.log('🔍 Verificando estado:', data);
+
+        if (data.payment_status === 'approved') {
+          console.log('✅ Pago aprobado, redirigiendo...');
+          router.push(`/success?order_id=${orderId}`);
+        } else if (data.payment_status === 'rejected') {
+          console.log('❌ Pago rechazado, redirigiendo...');
+          router.push(`/failure?order_id=${orderId}`);
+        }
+
+        setChecking(false);
+        setAttempts(prev => prev + 1);
+      } catch (error) {
+        console.error('Error checking payment status:', error);
+        setChecking(false);
+      }
+    };
+
+    // Verificar inmediatamente
+    checkPaymentStatus();
+
+    // Luego verificar cada 5 segundos
+    const interval = setInterval(checkPaymentStatus, 5000);
+
+    return () => clearInterval(interval);
+  }, [orderId, router]);
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -19,6 +60,13 @@ function PendingContent() {
         <p className="text-gray-600 mb-2">
           Tu pago está siendo procesado
         </p>
+        
+        {checking && (
+          <div className="flex items-center justify-center gap-2 text-sm text-gray-500 mb-2">
+            <RefreshCw className="w-4 h-4 animate-spin" />
+            <span>Verificando estado...</span>
+          </div>
+        )}
         
         {orderId && (
           <div className="bg-gray-50 rounded-lg p-4 mb-6 mt-4">
