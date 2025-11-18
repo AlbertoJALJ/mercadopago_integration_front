@@ -23,13 +23,9 @@ function PendingContent() {
         const response = await fetch(`${API_URL}/api/orders/${orderId}/status`);
         const data = await response.json();
 
-        console.log('🔍 Verificando estado:', data);
-
         if (data.payment_status === 'approved') {
-          console.log('✅ Pago aprobado, redirigiendo...');
           router.push(`/success?order_id=${orderId}`);
         } else if (data.payment_status === 'rejected') {
-          console.log('❌ Pago rechazado, redirigiendo...');
           router.push(`/failure?order_id=${orderId}`);
         }
 

@@ -25,8 +25,6 @@ export default function PaymentStatusPage() {
         const response = await fetch(`${API_URL}/api/orders/${orderId}/status`);
         const data = await response.json();
 
-        console.log('🔍 Estado actual:', data);
-
         if (data.payment_status === 'approved') {
           setStatus('approved');
           setTimeout(() => {
