@@ -1,7 +1,7 @@
 import { getOrder } from '@/lib/api';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, Package, Calendar, DollarSign, CheckCircle, Clock, XCircle, User, Mail } from 'lucide-react';
+import { MapPin, FileText } from 'lucide-react';
 
 interface OrderItem {
   id: number;
@@ -24,168 +24,206 @@ interface OrderDetails {
   items: OrderItem[];
 }
 
-function getStatusInfo(status: string, paymentStatus: string | null) {
+function getDeliveryDate(createdAt: string, status: string, paymentStatus: string | null) {
+  const date = new Date(createdAt);
+  
   if (paymentStatus === 'approved' || status === 'completed') {
+    // Agregar 3 días para entrega
+    date.setDate(date.getDate() + 3);
     return {
-      icon: <CheckCircle className="w-12 h-12" />,
-      color: 'green',
-      text: 'Pago Completado',
-      bgClass: 'bg-green-50',
-      textClass: 'text-green-800',
-      iconClass: 'text-green-600',
+      text: 'Entregado',
+      date: date.toLocaleDateString('es-MX', { weekday: 'long' }),
+      progress: 100
     };
   }
   
   if (paymentStatus === 'rejected' || status === 'cancelled') {
     return {
-      icon: <XCircle className="w-12 h-12" />,
-      color: 'red',
-      text: 'Pago Rechazado',
-      bgClass: 'bg-red-50',
-      textClass: 'text-red-800',
-      iconClass: 'text-red-600',
+      text: 'Pedido cancelado',
+      date: '',
+      progress: 0
     };
   }
   
+  // Pendiente - calcular días restantes
+  date.setDate(date.getDate() + 5);
+  const dayName = date.toLocaleDateString('es-MX', { weekday: 'long' });
   return {
-    icon: <Clock className="w-12 h-12" />,
-    color: 'yellow',
-    text: 'Pago Pendiente',
-    bgClass: 'bg-yellow-50',
-    textClass: 'text-yellow-800',
-    iconClass: 'text-yellow-600',
+    text: `Llegando el ${dayName}`,
+    date: '',
+    progress: 25
   };
+}
+
+function getProgressStep(status: string, paymentStatus: string | null) {
+  if (paymentStatus === 'approved' || status === 'completed') {
+    return 4; // Entregado
+  }
+  if (paymentStatus === 'rejected' || status === 'cancelled') {
+    return 0;
+  }
+  return 1; // Pedido realizado
 }
 
 export default async function OrderDetailPage({ params }: { params: { id: string } }) {
   const order: OrderDetails = await getOrder(parseInt(params.id));
-  const statusInfo = getStatusInfo(order.status, order.payment_status);
+  const delivery = getDeliveryDate(order.created_at, order.status, order.payment_status);
+  const currentStep = getProgressStep(order.status, order.payment_status);
+
+  const steps = [
+    { label: 'Pedido', active: currentStep >= 1 },
+    { label: 'Enviado', active: currentStep >= 2 },
+    { label: 'En reparto', active: currentStep >= 3 },
+    { label: 'Entregado', active: currentStep >= 4 },
+  ];
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <Link
-        href="/orders"
-        className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-6"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Volver a Pedidos
-      </Link>
-
-      <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-        {/* Header */}
-        <div className={`${statusInfo.bgClass} p-6 border-b`}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className={statusInfo.iconClass}>
-                {statusInfo.icon}
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">
-                  Pedido #{order.id}
-                </h1>
-                <p className={`text-lg font-semibold ${statusInfo.textClass}`}>
-                  {statusInfo.text}
-                </p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-gray-600">Fecha</p>
-              <p className="font-semibold text-gray-900">
-                {new Date(order.created_at).toLocaleDateString('es-MX', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Información del Cliente */}
-        <div className="p-6 border-b bg-gray-50">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">
-            Información del Cliente
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex items-center gap-3">
-              <User className="w-5 h-5 text-gray-400" />
-              <div>
-                <p className="text-sm text-gray-600">Nombre</p>
-                <p className="font-medium text-gray-900">{order.customer_name}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Mail className="w-5 h-5 text-gray-400" />
-              <div>
-                <p className="text-sm text-gray-600">Email</p>
-                <p className="font-medium text-gray-900">{order.customer_email}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Productos */}
-        <div className="p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <Package className="w-5 h-5" />
-            Productos ({order.items.length})
-          </h2>
-          <div className="space-y-4">
-            {order.items.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg"
-              >
-                {item.product_image && (
-                  <div className="relative w-20 h-20 flex-shrink-0">
-                    <Image
-                      src={item.product_image}
-                      alt={item.product_name}
-                      fill
-                      className="object-cover rounded"
-                    />
-                  </div>
-                )}
-                <div className="flex-1">
-                  <h3 className="font-semibold text-gray-900">{item.product_name}</h3>
-                  <p className="text-sm text-gray-600">
-                    Cantidad: {item.quantity} × ${parseFloat(item.price).toFixed(2)}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold text-lg text-gray-900">
-                    ${(parseFloat(item.price) * item.quantity).toFixed(2)}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Total */}
-        <div className="p-6 border-t bg-gray-50">
-          <div className="flex items-center justify-between text-xl font-bold">
-            <span className="text-gray-900">Total</span>
-            <span className="text-blue-600">${parseFloat(order.total).toFixed(2)} MXN</span>
-          </div>
-          {order.payment_id && (
-            <p className="text-sm text-gray-600 mt-2">
-              ID de Pago: <span className="font-mono">{order.payment_id}</span>
-            </p>
-          )}
+    <div className="min-h-screen bg-white">
+      {/* Breadcrumb */}
+      <div className="bg-gray-50 border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <p className="text-xs text-gray-600">
+            <Link href="/" className="hover:text-amber-600">Inicio</Link>
+            {' > '}
+            <Link href="/orders" className="hover:text-amber-600">Mis pedidos</Link>
+            {' > '}
+            <span className="text-gray-900">Detalles del pedido</span>
+          </p>
         </div>
       </div>
 
-      {/* Acciones */}
-      <div className="mt-6 flex gap-4">
-        <Link
-          href="/"
-          className="flex-1 bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors text-center font-semibold"
-        >
-          Seguir Comprando
-        </Link>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        {/* Header con título y link */}
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-3xl font-normal text-gray-900">
+            {delivery.text}
+          </h1>
+          <Link
+            href="/orders"
+            className="text-blue-600 hover:text-blue-700 text-sm"
+          >
+            Ver todos los pedidos
+          </Link>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Columna principal */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Imagen del primer producto */}
+            {order.items[0]?.product_image && (
+              <div className="bg-white border border-gray-300 rounded p-4">
+                <div className="relative w-32 h-32">
+                  <Image
+                    src={order.items[0].product_image}
+                    alt={order.items[0].product_name}
+                    fill
+                    className="object-contain"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Progress tracker */}
+            <div className="bg-white border border-gray-300 rounded-lg p-6">
+              <h2 className="text-xl font-semibold mb-6">Pedido</h2>
+              
+              {/* Barra de progreso */}
+              <div className="relative">
+                <div className="flex items-center justify-between mb-2">
+                  {steps.map((step, idx) => (
+                    <div key={idx} className="flex flex-col items-center" style={{ width: '25%' }}>
+                      <div className={`w-4 h-4 rounded-full ${
+                        step.active ? 'bg-blue-600' : 'bg-gray-300'
+                      } relative z-10`} />
+                      <span className="text-xs text-gray-600 mt-2 text-center">{step.label}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="absolute top-2 left-0 right-0 h-0.5 bg-gray-300 -z-0">
+                  <div 
+                    className="h-full bg-blue-600 transition-all duration-500"
+                    style={{ width: `${(currentStep - 1) * 33.33}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Cards de información */}
+            <div className="grid md:grid-cols-3 gap-4">
+              {/* Información de entrega */}
+              <div className="bg-white border border-gray-300 rounded-lg p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">Información de la entrega</h3>
+                <button className="text-blue-600 hover:text-blue-700 text-sm flex items-center gap-1">
+                  <FileText className="w-4 h-4" />
+                  Agregar instrucciones de entrega
+                </button>
+              </div>
+
+              {/* Dirección de envío */}
+              <div className="bg-white border border-gray-300 rounded-lg p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">Dirección de envío</h3>
+                <div className="text-sm text-gray-600">
+                  <p className="font-medium text-gray-900">{order.customer_name}</p>
+                  <p>{order.customer_email}</p>
+                </div>
+              </div>
+
+              {/* Información del pedido */}
+              <div className="bg-white border border-gray-300 rounded-lg p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">Información del pedido</h3>
+                <div className="space-y-2">
+                  <button className="text-blue-600 hover:text-blue-700 text-sm block">
+                    Modificar este pedido
+                  </button>
+                  <button className="text-blue-600 hover:text-blue-700 text-sm block">
+                    Cancelar pedido
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Sidebar derecho */}
+          <div className="space-y-4">
+            {/* Productos */}
+            <div className="bg-white border border-gray-300 rounded-lg p-4">
+              <h3 className="font-semibold text-gray-900 mb-4">Resumen del pedido</h3>
+              <div className="space-y-4">
+                {order.items.map((item) => (
+                  <div key={item.id} className="flex gap-3 pb-4 border-b last:border-0">
+                    {item.product_image && (
+                      <div className="relative w-16 h-16 flex-shrink-0">
+                        <Image
+                          src={item.product_image}
+                          alt={item.product_name}
+                          fill
+                          className="object-contain"
+                        />
+                      </div>
+                    )}
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-900">{item.product_name}</p>
+                      <p className="text-xs text-gray-600 mt-1">Cantidad: {item.quantity}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              <div className="mt-4 pt-4 border-t">
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-gray-600">Subtotal:</span>
+                  <span className="text-gray-900">${parseFloat(order.total).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between font-semibold text-base">
+                  <span>Total del pedido:</span>
+                  <span className="text-gray-900">${parseFloat(order.total).toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   );
