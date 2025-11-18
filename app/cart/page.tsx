@@ -87,17 +87,19 @@ export default function CartPage() {
 
   if (cart.length === 0) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="text-center">
-          <ShoppingBag className="w-16 h-16 mx-auto text-gray-400 mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Tu carrito está vacío</h2>
-          <p className="text-gray-600 mb-6">Agrega algunos productos para continuar</p>
-          <Link
-            href="/"
-            className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Ver Productos
-          </Link>
+      <div className="min-h-screen bg-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="bg-white rounded-lg p-12 text-center">
+            <ShoppingBag className="w-20 h-20 mx-auto text-gray-400 mb-4" />
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Tu carrito de compras está vacío</h2>
+            <p className="text-gray-600 mb-6">Explora nuestro catálogo y encuentra productos increíbles</p>
+            <Link
+              href="/"
+              className="inline-block bg-amber-400 hover:bg-amber-500 text-gray-900 px-8 py-3 rounded-lg transition-colors font-medium"
+            >
+              Continuar Comprando
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -106,115 +108,123 @@ export default function CartPage() {
   const total = getCartTotal(cart);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">Carrito de Compras</h1>
+    <div className="min-h-screen bg-gray-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <h1 className="text-2xl font-bold text-gray-900 mb-6">Carrito de Compras</h1>
 
-      <div className="grid lg:grid-cols-3 gap-8">
-        {/* Lista de productos */}
-        <div className="lg:col-span-2 space-y-4">
-          {cart.map((item) => (
-            <div
-              key={item.product.id}
-              className="bg-white rounded-lg shadow-sm p-4 flex gap-4"
-            >
-              {item.product.image_url && (
-                <div className="relative w-24 h-24 flex-shrink-0">
-                  <Image
-                    src={item.product.image_url}
-                    alt={item.product.name}
-                    fill
-                    className="object-cover rounded"
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Lista de productos */}
+          <div className="lg:col-span-2 space-y-4">
+            {cart.map((item) => (
+              <div
+                key={item.product.id}
+                className="bg-white border border-gray-200 rounded-lg p-6 flex gap-6"
+              >
+                {item.product.image_url && (
+                  <div className="relative w-32 h-32 flex-shrink-0 bg-white p-2">
+                    <Image
+                      src={item.product.image_url}
+                      alt={item.product.name}
+                      fill
+                      className="object-contain"
+                    />
+                  </div>
+                )}
+
+                <div className="flex-1">
+                  <h3 className="font-medium text-base mb-1 hover:text-amber-600 cursor-pointer">{item.product.name}</h3>
+                  <p className="text-green-700 text-sm font-medium mb-2">En stock</p>
+                  <p className="text-sm text-gray-600 mb-3">Elegible para envío GRATIS</p>
+                  
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-gray-600">Cantidad:</span>
+                      <div className="flex items-center border border-gray-300 rounded overflow-hidden bg-white">
+                        <button
+                          onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                          className="px-3 py-1 hover:bg-gray-100 text-sm"
+                        >
+                          -
+                        </button>
+                        <span className="px-4 py-1 text-sm font-medium bg-gray-50">{item.quantity}</span>
+                        <button
+                          onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                          className="px-3 py-1 hover:bg-gray-100 text-sm"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => removeItem(item.product.id)}
+                      className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-end justify-start">
+                  <p className="font-bold text-xl text-gray-900">
+                    ${(parseFloat(item.product.price) * item.quantity).toFixed(2)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Resumen y checkout */}
+          <div className="lg:col-span-1">
+            <div className="bg-white border border-gray-200 rounded-lg p-6 sticky top-24">
+              <div className="mb-4 pb-4 border-b">
+                <div className="flex justify-between items-baseline mb-2">
+                  <span className="text-sm text-gray-600">Subtotal ({cart.reduce((sum, item) => sum + item.quantity, 0)} artículos):</span>
+                  <span className="text-xl font-bold text-gray-900">${total.toFixed(2)}</span>
+                </div>
+              </div>
+
+              <form onSubmit={handleCheckout} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Nombre completo
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                    placeholder="Juan Pérez"
                   />
                 </div>
-              )}
 
-              <div className="flex-1">
-                <h3 className="font-semibold text-lg">{item.product.name}</h3>
-                <p className="text-gray-600 text-sm">${parseFloat(item.product.price).toFixed(2)}</p>
-                
-                <div className="flex items-center gap-2 mt-2">
-                  <button
-                    onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
-                    className="w-8 h-8 border rounded flex items-center justify-center hover:bg-gray-100"
-                  >
-                    -
-                  </button>
-                  <span className="w-12 text-center">{item.quantity}</span>
-                  <button
-                    onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
-                    className="w-8 h-8 border rounded flex items-center justify-center hover:bg-gray-100"
-                  >
-                    +
-                  </button>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                    placeholder="juan@email.com"
+                  />
                 </div>
-              </div>
 
-              <div className="flex flex-col items-end justify-between">
                 <button
-                  onClick={() => removeItem(item.product.id)}
-                  className="text-red-600 hover:text-red-700"
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-amber-400 hover:bg-amber-500 text-gray-900 py-3 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium shadow-sm"
                 >
-                  <Trash2 className="w-5 h-5" />
+                  {loading ? 'Procesando...' : 'Proceder al Pago'}
                 </button>
-                <p className="font-bold text-lg">
-                  ${(parseFloat(item.product.price) * item.quantity).toFixed(2)}
-                </p>
-              </div>
+              </form>
+
+              <p className="text-xs text-gray-600 text-center mt-4">
+                Pago seguro con MercadoPago
+              </p>
             </div>
-          ))}
-        </div>
-
-        {/* Resumen y checkout */}
-        <div className="lg:col-span-1">
-          <div className="bg-white rounded-lg shadow-sm p-6 sticky top-20">
-            <h2 className="text-xl font-bold mb-4">Resumen</h2>
-            
-            <div className="flex justify-between text-lg font-bold mb-6 pt-4 border-t">
-              <span>Total:</span>
-              <span className="text-blue-600">${total.toFixed(2)}</span>
-            </div>
-
-            <form onSubmit={handleCheckout} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Nombre completo
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Juan Pérez"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={customerEmail}
-                  onChange={(e) => setCustomerEmail(e.target.value)}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="juan@email.com"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
-              >
-                {loading ? 'Procesando...' : 'Proceder al Pago'}
-              </button>
-            </form>
-
-            <p className="text-xs text-gray-500 text-center mt-4">
-              Serás redirigido a MercadoPago para completar el pago
-            </p>
           </div>
         </div>
       </div>

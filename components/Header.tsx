@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ShoppingCart, Package } from 'lucide-react';
+import { ShoppingCart, Package, Search, Menu } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getCartCount, getCart } from '@/lib/cart';
 
@@ -27,37 +27,79 @@ export default function Header() {
   }, []);
 
   return (
-    <nav className="bg-white shadow-sm sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          <Link href="/" className="text-2xl font-bold text-blue-600">
-            🛍️ Tienda Online
-          </Link>
-          
-          <div className="flex items-center gap-6">
-            <Link
-              href="/orders"
-              className="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition-colors"
-            >
-              <Package className="w-6 h-6" />
-              <span className="hidden sm:inline">Pedidos</span>
+    <header className="sticky top-0 z-50">
+      {/* Barra superior - estilo Amazon */}
+      <div className="bg-slate-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14">
+            {/* Logo */}
+            <Link href="/" className="flex items-center gap-2 text-white hover:opacity-80 transition-opacity">
+              <div className="bg-white rounded px-2 py-1">
+                <span className="text-slate-900 font-black text-xl">TECH</span>
+              </div>
+              <span className="font-semibold hidden sm:inline">Store</span>
             </Link>
 
-            <Link
-              href="/cart"
-              className="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition-colors relative"
-            >
-              <ShoppingCart className="w-6 h-6" />
-              {cartCount > 0 && (
-                <span className="absolute -top-2 -right-2 bg-blue-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-              <span className="hidden sm:inline">Carrito</span>
-            </Link>
+            {/* Barra de búsqueda - placeholder */}
+            <div className="hidden md:flex flex-1 max-w-2xl mx-8">
+              <div className="w-full relative">
+                <input
+                  type="text"
+                  placeholder="Buscar productos..."
+                  className="w-full px-4 py-2 rounded-l-md border-0 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  readOnly
+                />
+                <button className="absolute right-0 top-0 h-full px-4 bg-amber-500 hover:bg-amber-600 rounded-r-md transition-colors">
+                  <Search className="w-5 h-5 text-slate-900" />
+                </button>
+              </div>
+            </div>
+
+            {/* Navegación */}
+            <div className="flex items-center gap-4">
+              <Link
+                href="/orders"
+                className="flex flex-col items-center text-white hover:opacity-80 transition-opacity group"
+              >
+                <span className="text-xs">Devoluciones</span>
+                <span className="text-sm font-bold group-hover:underline">y Pedidos</span>
+              </Link>
+
+              <Link
+                href="/cart"
+                className="flex items-center gap-1 text-white hover:opacity-80 transition-opacity relative"
+              >
+                <div className="relative">
+                  <ShoppingCart className="w-8 h-8" />
+                  {cartCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-amber-500 text-slate-900 text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                      {cartCount}
+                    </span>
+                  )}
+                </div>
+                <span className="text-sm font-bold hidden sm:inline">Carrito</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
-    </nav>
+
+      {/* Barra secundaria con categorías */}
+      <div className="bg-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center h-10 text-sm">
+            <button className="flex items-center gap-1 text-white hover:opacity-80 px-2 py-1">
+              <Menu className="w-4 h-4" />
+              <span className="font-bold">Todo</span>
+            </button>
+            <div className="flex items-center gap-6 ml-6 text-white">
+              <Link href="/" className="hover:underline">Ofertas del Día</Link>
+              <Link href="/" className="hover:underline hidden sm:inline">Lo Más Vendido</Link>
+              <Link href="/orders" className="hover:underline hidden md:inline">Mis Pedidos</Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
   );
 }
