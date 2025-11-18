@@ -42,3 +42,27 @@ export async function createOrder(data: CreateOrderRequest): Promise<CreateOrder
   
   return res.json();
 }
+
+export async function getOrders() {
+  const res = await fetch(`${API_URL}/api/orders`, {
+    cache: 'no-store',
+  });
+  
+  if (!res.ok) {
+    throw new Error('Error al obtener pedidos');
+  }
+  
+  return res.json();
+}
+
+export async function getOrder(id: number) {
+  const res = await fetch(`${API_URL}/api/orders/${id}`, {
+    cache: 'no-store',
+  });
+  
+  if (!res.ok) {
+    throw new Error('Error al obtener pedido');
+  }
+  
+  return res.json();
+}

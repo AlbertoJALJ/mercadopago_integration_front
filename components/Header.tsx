@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, Package } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getCartCount, getCart } from '@/lib/cart';
 
@@ -34,18 +34,28 @@ export default function Header() {
             🛍️ Tienda Online
           </Link>
           
-          <Link
-            href="/cart"
-            className="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition-colors relative"
-          >
-            <ShoppingCart className="w-6 h-6" />
-            {cartCount > 0 && (
-              <span className="absolute -top-2 -right-2 bg-blue-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
-                {cartCount}
-              </span>
-            )}
-            <span className="hidden sm:inline">Carrito</span>
-          </Link>
+          <div className="flex items-center gap-6">
+            <Link
+              href="/orders"
+              className="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition-colors"
+            >
+              <Package className="w-6 h-6" />
+              <span className="hidden sm:inline">Pedidos</span>
+            </Link>
+
+            <Link
+              href="/cart"
+              className="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition-colors relative"
+            >
+              <ShoppingCart className="w-6 h-6" />
+              {cartCount > 0 && (
+                <span className="absolute -top-2 -right-2 bg-blue-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                  {cartCount}
+                </span>
+              )}
+              <span className="hidden sm:inline">Carrito</span>
+            </Link>
+          </div>
         </div>
       </div>
     </nav>
