@@ -1,7 +1,12 @@
-import { getOrder } from '@/lib/api';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { MapPin, FileText } from 'lucide-react';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 interface OrderItem {
   id: number;
@@ -65,10 +70,90 @@ function getProgressStep(status: string, paymentStatus: string | null) {
   return 1; // Pedido realizado
 }
 
-export default async function OrderDetailPage({ params }: { params: { id: string } }) {
-  const order: OrderDetails = await getOrder(parseInt(params.id));
+export default function OrderDetailPage({ params }: { params: { id: string } }) {
+  const router = useRouter();
+  const [order, setOrder] = useState<OrderDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refunding, setRefunding] = useState(false);
+
+  useEffect(() => {
+    fetchOrder();
+  }, []);
+
+  const fetchOrder = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/orders/${params.id}`);
+      const data = await response.json();
+      setOrder(data);
+    } catch (error) {
+      console.error('Error fetching order:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefund = async () => {
+    if (!order) return;
+
+    const confirmed = confirm(
+      `¿Estás seguro de solicitar un reembolso por $${parseFloat(order.total).toFixed(2)}?\n\n` +
+      `Esta acción procesará la devolución del dinero y no se puede deshacer.`
+    );
+
+    if (!confirmed) return;
+
+    setRefunding(true);
+
+    try {
+      const response = await fetch(`${API_URL}/api/orders/${order.id}/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        alert(`✅ Reembolso procesado exitosamente!\n\nID: ${data.refund_id}\nMonto: $${data.amount}`);
+        fetchOrder(); // Recargar datos
+        router.refresh();
+      } else {
+        alert(`❌ Error: ${data.error || 'No se pudo procesar el reembolso'}`);
+      }
+    } catch (error) {
+      console.error('Error processing refund:', error);
+      alert('❌ Error al procesar el reembolso. Por favor intenta de nuevo.');
+    } finally {
+      setRefunding(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Cargando detalles del pedido...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!order) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-900 text-xl mb-4">Pedido no encontrado</p>
+          <Link href="/orders" className="text-blue-600 hover:text-blue-700">
+            Volver a pedidos
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const delivery = getDeliveryDate(order.created_at, order.status, order.payment_status);
   const currentStep = getProgressStep(order.status, order.payment_status);
+  const canRefund = order.payment_status === 'approved' && order.status !== 'refunded';
 
   const steps = [
     { label: 'Pedido', active: currentStep >= 1 },
@@ -173,12 +258,30 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               <div className="bg-white border border-gray-300 rounded-lg p-4">
                 <h3 className="font-semibold text-gray-900 mb-3">Información del pedido</h3>
                 <div className="space-y-2">
-                  <button className="text-blue-600 hover:text-blue-700 text-sm block">
-                    Modificar este pedido
-                  </button>
-                  <button className="text-blue-600 hover:text-blue-700 text-sm block">
-                    Cancelar pedido
-                  </button>
+                  {canRefund ? (
+                    <>
+                      <button 
+                        onClick={handleRefund}
+                        disabled={refunding}
+                        className="text-blue-600 hover:text-blue-700 text-sm block disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {refunding ? 'Procesando...' : 'Solicitar reembolso'}
+                      </button>
+                      <p className="text-xs text-gray-500">
+                        Se reembolsará el monto completo
+                      </p>
+                    </>
+                  ) : order.status === 'refunded' ? (
+                    <div className="bg-green-50 border border-green-200 rounded p-2">
+                      <p className="text-xs text-green-800 font-medium">✓ Pedido reembolsado</p>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-gray-500">
+                      {order.status === 'pending' 
+                        ? 'Esperando confirmación de pago'
+                        : 'No disponible para reembolso'}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
